@@ -2,7 +2,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { db } from '../db/localDb'
-import { addPlayer, createSession, createSet, startGame, recordGoal, completeSession, updateDraftRoster, createHistoricalSession } from '../data/repository'
+import { addPlayer, createSession, createSet, startGame, recordGoal, completeSession, updateDraftRoster, createHistoricalSession, ensureSeasonForDate, setPlayerRole } from '../data/repository'
 import { queueSubmission } from './submissions'
 import { flushSyncQueue } from './syncQueue'
 import { syncCloud } from './cloudSync'
@@ -50,7 +50,8 @@ beforeEach(async () => {
     try {
       const result = name === 'submit_night'
         ? await asUser('select public.submit_night($1,$2,$3::jsonb) result', [args.submission_id, args.receipt_token, JSON.stringify(args.facts)])
-        : name === 'get_submission_ratings' ? await asUser('select public.get_submission_ratings() result') : await asUser('select public.get_submission_roster() result')
+        : name === 'get_submission_ratings' ? await asUser('select public.get_submission_ratings() result')
+        : name === 'get_submission_draw_data' ? await asUser('select public.get_submission_draw_data() result') : await asUser('select public.get_submission_roster() result')
       return { data: result.rows[0].result, error: null }
     } catch (error) { return { data: null, error } }
   })
@@ -227,6 +228,8 @@ it('derives manual-night ratings matching admin and preserves the cached values 
   localStorage.setItem('manudagsboltinn-access', JSON.stringify({ userId: admin, role: 'admin' }))
   const players = []
   for (const name of ['A','B','C','D']) players.push(await addPlayer(name))
+  const manualSeason = await ensureSeasonForDate('2026-09-07')
+  for (const player of players.slice(0,3)) await setPlayerRole(manualSeason.id,player.id,'REGULAR','2026-09-01')
   await createHistoricalSession({ playedOn:'2026-09-07', teams:[
     {code:'A',name:'Red',color:'red',playerIds:players.slice(0,2).map(p=>p.id)},
     {code:'B',name:'Blue',color:'blue',playerIds:players.slice(2).map(p=>p.id)}
@@ -236,14 +239,20 @@ it('derives manual-night ratings matching admin and preserves the cached values 
   const season = (await db.seasons.toArray())[0]
   const expected = buildSeasonAnalytics({ players, sessions:await db.sessions.toArray(), attendance:await db.sessionPlayers.toArray(), sets:[], teams:[], memberships:[], games:[], goals:[], backfills:await db.sessionBackfills.toArray() },season,'ALL')
   const result = (await asUser('select public.get_submission_ratings() result')).rows[0].result
-  await cacheRecorderRatings(result)
+  const drawResult = (await asUser('select public.get_submission_draw_data() result')).rows[0].result
+  await cacheRecorderRatings(result, drawResult)
   const cached = await db.ratingCache.get(season.id)
   expect(cached?.ratings).toEqual(Object.fromEntries(expected.players.map(p=>[p.playerId,p.rating])))
-  expect(cached?.rolePeriods).toEqual(await db.rolePeriods.toArray())
+  expect(cached?.rolePeriods?.map(p=>p.id).sort()).toEqual((await db.rolePeriods.toArray()).map(p=>p.id).sort())
+  const expectedRegular = buildSeasonAnalytics({ players, sessions:await db.sessions.toArray(), attendance:await db.sessionPlayers.toArray(), sets:[], teams:[], memberships:[], games:[], goals:[], backfills:await db.sessionBackfills.toArray() },season)
+  expect(cached?.standings?.sort((a,b)=>a.playerId.localeCompare(b.playerId))).toEqual(expectedRegular.players.map(p=>({playerId:p.playerId,setWins:p.setWins,sessions:p.sessions,points:p.points})).sort((a,b)=>a.playerId.localeCompare(b.playerId)))
+  expect(cached?.pairs).toHaveLength(2)
+  expect(cached?.pairs?.every(p=>Number(p.sets)===2)).toBe(true)
   expect(new Set(Object.values(cached!.ratings)).size).toBeGreaterThan(1)
   await expect(cacheRecorderRatings({broken:true})).rejects.toThrow()
   expect(await db.ratingCache.get(season.id)).toEqual(cached)
   await expect(asUser('select public.get_submission_ratings()',[],crypto.randomUUID())).rejects.toThrow('Access denied')
+  await expect(asUser('select public.get_submission_draw_data()',[],crypto.randomUUID())).rejects.toThrow('Access denied')
 })
 
 it('rolls back malformed approval and out-of-season dates without touching existing facts', async () => {

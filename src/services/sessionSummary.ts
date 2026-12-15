@@ -60,16 +60,16 @@ export function buildSessionSummary(data: SummaryData) {
     teams.set(key, row)
   }
   if (data.backfill) for (const team of data.backfill.teams) {
-    teams.set(team.code, { key: team.code, name: team.name, color: team.color, members: team.playerIds.map(name), scorers: team.playerIds.map(playerId => ({ playerId, name: name(playerId), captainSetNos: [], ownGoals: null, goals: data.backfill!.playerGoals.filter(p => p.playerId === playerId).reduce((sum,p) => sum + p.goals, 0) })), draws: null, ownGoalsReceived: null, setNos: data.backfill.rounds.map(r => r.roundNo),
+    teams.set(team.code, { key: team.code, name: team.name, color: team.color, members: team.playerIds.map(name), scorers: team.playerIds.map(playerId => ({ playerId, name: name(playerId), captainSetNos: [], ownGoals: data.backfill!.playerGoals.find(p => p.playerId === playerId)?.ownGoals ?? null, goals: data.backfill!.playerGoals.filter(p => p.playerId === playerId).reduce((sum,p) => sum + p.goals, 0) })), draws: null, ownGoalsReceived: null, setNos: data.backfill.rounds.map(r => r.roundNo),
       wins: data.backfill.rounds.reduce((sum,r) => sum + (r.teamGoals[team.code] ?? 0),0),
       sets: rawStats.find(p => team.playerIds.includes(p.playerId))?.setWins ?? 0,
       goals: data.backfill.rounds.reduce((sum,r) => sum + (r.teamGoals[team.code] ?? 0),0), games: null })
   }
-  return { assistsIncomplete: !!data.backfill || goals.some(g => g.assistsRecorded === false), ownGoals: data.backfill ? null : goals.filter(g => g.eventType === 'OWN_GOAL').length, players, teams: [...teams.values()], playedSets,
+  return { assistsIncomplete: !!data.backfill || goals.some(g => g.assistsRecorded === false), ownGoals: data.backfill ? data.backfill.playerGoals.some(p => p.ownGoals !== undefined) ? data.backfill.playerGoals.reduce((sum,p) => sum + (p.ownGoals ?? 0), 0) : null : goals.filter(g => g.eventType === 'OWN_GOAL').length, players, teams: [...teams.values()], playedSets,
     draws: data.backfill ? null : draws.length,
     completedSets: data.backfill ? data.backfill.rounds.length : sets.filter(s => s.status === 'completed').length,
     miniGames: data.backfill ? null : games.length,
-    goals: data.backfill ? data.backfill.playerGoals.reduce((sum,p) => sum+p.goals,0) : goals.length,
+    goals: data.backfill ? data.backfill.playerGoals.reduce((sum,p) => sum+p.goals+(p.ownGoals ?? 0),0) : goals.length,
     unfinishedGame: data.games.some(g => setIds.has(g.setId) && !!g.startedAt && g.status !== 'completed'),
   }
 }

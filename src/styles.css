@@ -255,6 +255,8 @@ h1,h2,h3{color:var(--text)}
 .score-night-totals span { font-size:10px; color:var(--text-soft); }
 .score-captain { font-size:10px; font-weight:500; margin-top:6px; align-items:center; }
 .score-captain .captain-badge { width:14px; height:14px; flex-basis:14px; font-size:9px; border-width:1px; border-radius:4px; margin-right:2px; }
+.score-captain { font-size:13px; font-weight:800; color:var(--text); gap:4px; }
+.score-captain .captain-badge { width:20px; height:20px; flex:0 0 20px; font-size:12px; }
 .live-game-editor { margin:8px auto; max-width:590px; }
 .live-game-editor > button { min-height:44px; padding:8px 12px; }
 .live-edit-fields { padding:14px; display:flex; flex-wrap:wrap; gap:10px; text-align:left; }

@@ -60,6 +60,7 @@ export function LiveSessionScreen({ sessionId, onReshuffle, onFinish, onBack }: 
   const setTeams = useMemo(() => data && currentSet ? data.teams.filter(t => t.setId === currentSet.id).sort((a,b) => a.sortOrder - b.sortOrder) : [], [data, currentSet])
   const setGames = useMemo(() => data && currentSet ? data.games.filter(g => g.setId === currentSet.id).sort((a,b) => a.gameNo - b.gameNo) : [], [data, currentSet])
   const currentGame = setGames.at(-1)
+  const summary = useMemo(() => data ? buildSessionSummary(data) : null, [data])
   const activeGoal = currentGame && data ? data.goals.find(g => g.gameId === currentGame.id && !g.deletedAt) : undefined
   const remaining = currentGame ? currentRemainingSeconds(currentGame, tick) : 0
 
@@ -85,7 +86,7 @@ export function LiveSessionScreen({ sessionId, onReshuffle, onFinish, onBack }: 
     void run(() => expireGame(currentGame))
   }, [currentGame, remaining, recovered, goalTeamId])
 
-  if (!recovered || !data || !currentSet || !currentGame) return <div className="screen loading-screen">{error || 'Hleð leikdegi…'}{error && <button onClick={onBack}>Til baka</button>}</div>
+  if (!recovered || !data || !summary || !currentSet || !currentGame) return <div className="screen loading-screen">{error || 'Hleð leikdegi…'}{error && <button onClick={onBack}>Til baka</button>}</div>
   const { session, players } = data
   const holder = setTeams.find(t => t.id === currentGame.holderTeamId)!
   const challenger = setTeams.find(t => t.id === currentGame.challengerTeamId)!
@@ -95,7 +96,6 @@ export function LiveSessionScreen({ sessionId, onReshuffle, onFinish, onBack }: 
   const defendingTeamId = goalTeamId === currentGame.holderTeamId ? currentGame.challengerTeamId : currentGame.holderTeamId
   const defendingPlayers = goalTeam ? data.memberships.filter(m => m.teamId === defendingTeamId).map(m => players.find(p => p.id === m.playerId)).filter(Boolean) as typeof players : []
   const setStats = buildSetTeamStats(currentSet, setTeams, setGames, session)
-  const summary = buildSessionSummary(data)
   const nightTeams = summary.teams
   const setWins = Object.fromEntries(setTeams.map(team => {
     const ids = data.memberships.filter(m => m.teamId === team.id).map(m => m.playerId).sort()

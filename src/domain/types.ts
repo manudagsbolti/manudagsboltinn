@@ -85,7 +85,7 @@ export interface SessionBackfill {
   assistsRecorded: false
   teams: Array<{ code: 'A' | 'B' | 'C'; name: string; color: string; playerIds: UUID[] }>
   rounds: Array<{ roundNo: number; teamGoals: Partial<Record<'A' | 'B' | 'C', number>> }>
-  playerGoals: Array<{ playerId: UUID; goals: number }>
+  playerGoals: Array<{ playerId: UUID; goals: number; ownGoals?: number }>
   createdAt: IsoDateTime
   updatedAt: IsoDateTime
 }

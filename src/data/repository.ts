@@ -124,7 +124,7 @@ async function _createHistoricalSession(input: {
   }))
   const backfill: SessionBackfill = {
     sessionId: session.id, sourceKind: 'AGGREGATE', assistsRecorded: false,
-    teams: input.teams, rounds: input.rounds, playerGoals: input.playerGoals.filter(row => row.goals > 0),
+    teams: input.teams, rounds: input.rounds, playerGoals: input.playerGoals.filter(row => row.goals > 0 || (row.ownGoals ?? 0) > 0),
     createdAt: now, updatedAt: now,
   }
   await db.transaction('rw', db.sessions, db.sessionPlayers, db.sessionBackfills, async () => {

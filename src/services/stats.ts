@@ -67,7 +67,7 @@ export function calculateBackfillPlayerStats(backfill: SessionBackfill): PlayerS
     return {
       playerId, miniGames: 0, points: smallWins, smallWins, setsPlayed: completedRounds,
       goals: backfill.playerGoals.find(row => row.playerId === playerId)?.goals ?? 0,
-      assists: 0, ownGoals: 0, setWins, chokes, zeroPointSets, nixDay: completedRounds > 0 && setWins === 0,
+      assists: 0, ownGoals: backfill.playerGoals.find(row => row.playerId === playerId)?.ownGoals ?? 0, setWins, chokes, zeroPointSets, nixDay: completedRounds > 0 && setWins === 0,
     }
   }))
 }

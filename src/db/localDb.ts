@@ -56,7 +56,7 @@ export class ManudagsboltinnDb extends Dexie {
   undoActions!: EntityTable<UndoAction, 'id'>
   syncQueue!: EntityTable<SyncQueueItem, 'id'>
   submissions!: EntityTable<LocalSubmission, 'sessionId'>
-  ratingCache!: EntityTable<{ id: string; season: Season; ratings: Record<string, number>; rolePeriods?: PlayerRolePeriod[]; fetchedAt: string }, 'id'>
+  ratingCache!: EntityTable<{ id: string; season: Season; ratings: Record<string, number>; rolePeriods?: PlayerRolePeriod[]; standings?: { playerId: string; setWins: number; sessions: number; points: number }[]; pairs?: { playerA: string; playerB: string; sets: number }[]; fetchedAt: string }, 'id'>
 
   constructor(name = 'manudagsboltinn') {
     super(name)

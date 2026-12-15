@@ -28,7 +28,9 @@ export function syncCloud(): Promise<{ pushed: number; pulled: number; deferredP
       })
       const ratingResponse = await supabase.rpc('get_submission_ratings')
       if (ratingResponse.error) throw new Error('Leikmenn sóttir en styrkleikamat náðist ekki. Eldra mat helst á tækinu; athugaðu migration 013.')
-      await cacheRecorderRatings(ratingResponse.data)
+      const drawResponse = await supabase.rpc('get_submission_draw_data')
+      if (drawResponse.error) throw new Error('Leikmenn sóttir en gögn fyrir liðaskiptingu náðust ekki. Athugaðu migration 020; eldri gögn haldast á tækinu.')
+      await cacheRecorderRatings(ratingResponse.data, drawResponse.data)
       return { pushed: pushed.synced, pulled: response.data.length, deferredPull: false }
     }
     const baseline = await db.transaction('r', db.tables, readLocalSyncState)

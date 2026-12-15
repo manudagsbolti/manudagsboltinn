@@ -1,5 +1,9 @@
 # Production setup
 
+### Offline draw data (020)
+
+Apply `supabase/migrations/020_recorder_draw_data.sql` after 019 before deploying the updated app. It grants authenticated admins and shared recorders access to season-level standings inputs and pair counts, without exposing individual nights or game events. These aggregates and player identifiers are visible to a recorder who inspects device data. Sign in or use the connection button to refresh the device; the cached data supports draws offline. If the migration is missing, the old cache is preserved and sync reports the missing migration. Do not rerun empty-project setup on an existing database.
+
 ### Team captains (017)
 
 Apply `supabase/migrations/017_team_captains.sql` after 016 before deployment.
@@ -35,7 +39,7 @@ Keyrðu `npm run typecheck`, `npm test` og `npm run build` fyrir útgáfu. Sjá 
 ### Nýr, tómur grunnur
 
 1. Stofna/opna project. `.env.local` þarf Project URL og publishable key; gildin fara aldrei í Git.
-2. Opna **SQL Editor → New query**. Afrita **alla** `supabase/setup-empty-project.sql` og velja **Run**. Skráin keyrir migrations 001–019 í einni transaction og stöðvar ef app-töflur eru þegar til. Hún er framleidd með `npm run supabase:setup`; ekki keyra bæði hana og einstöku migrations.
+2. Opna **SQL Editor → New query**. Afrita **alla** `supabase/setup-empty-project.sql` og velja **Run**. Skráin keyrir migrations 001–020 í einni transaction og stöðvar ef app-töflur eru þegar til. Hún er framleidd með `npm run supabase:setup`; ekki keyra bæði hana og einstöku migrations.
 3. Undir **Authentication → Users → Add user → Create new user** stofna þinn notanda með netfangi og lykilorði og staðfesta netfangið með **Auto Confirm User** ef sá valkostur birtist. Appið notar netfang/lykilorð; það hefur ekki enn sérstakt skjáflæði til að velja lykilorð úr boðstengli.
 4. Afrita `User UID` notandans úr Authentication → Users. Opna nýja SQL Editor fyrirspurn og keyra:
 
