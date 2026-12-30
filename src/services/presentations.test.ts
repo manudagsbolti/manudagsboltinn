@@ -79,7 +79,7 @@ describe('event publications',()=>{
     expect(table.rows[0].slice(1,4)).toEqual(['1','50%','50%'])
     expect(table.columns.slice(4,7)).toEqual(['Mörk','Assist','G+A'])
     expect(table.rows[0].slice(4,7)).toEqual(['4','0','4'])
-    expect(table.notice).toContain('aðeins skráð framlag')
+    expect(table.notice).toContain('Stoðsendingar vantar')
     expect(p.pendingTieGroups?.[0].playerIds).toEqual(['a','b'])
     const resolved=buildPresentation(data,season,{...options,finalTieOrder:['a','b']})
     expect(resolved.slides.find(s=>s.title==='1. sæti'&&s.story?.finale)?.rows).toHaveLength(1)
@@ -97,7 +97,7 @@ describe('event publications',()=>{
     expect(()=>buildPresentation(fixture(),season,{...options,cutoff:'2026-10-01'})).toThrow()
     expect(()=>buildPresentation(fixture(),season,{...options,cutoff:'2026-11-01'})).toThrow()
   })
-  it('retains never pairs, defaults to twenty candidate pairs and keeps often together on one page',()=>{
+  it('retains never pairs, defaults to fifteen candidates and keeps often together on one page',()=>{
     const data=fixture()
     data.players=Array.from({length:8},(_,i)=>({id:`p${i}`,name:`Player ${i}`,isActive:true,createdAt:'',updatedAt:''}))
     data.attendance=data.players.map(p=>({sessionId:'one',playerId:p.id,roleAtSession:'REGULAR'}))
@@ -107,11 +107,12 @@ describe('event publications',()=>{
     const rows=(prefix:string)=>p.slides.filter(s=>s.title.startsWith(prefix)).flatMap(s=>s.rows)
     expect(rows('Aldrei saman')).toHaveLength(16)
     expect(rows('Oftast saman')).toHaveLength(12)
-    expect(rows('Besta pörunin')).toHaveLength(12)
+    expect(p.slides.find(s=>s.title==='Besta pörunin')?.rows).toHaveLength(12)
+    expect(p.slides.find(s=>s.title==='Besta pörunin · hápunktur')?.highlightRows?.length).toBeGreaterThan(0)
     expect(buildPresentation(data,season,{...options,pairLimit:5}).slides.find(s=>s.title==='Besta pörunin')?.rows).toHaveLength(5)
     expect(p.slides.filter(s=>s.title.startsWith('Oftast saman'))).toHaveLength(1)
   })
-  it('shows twenty voting choices with game counts, limits often pairs and includes all perfect attendance ties',()=>{
+  it('shows fifteen pairs with inferable two-team game counts and retains perfect attendance ties',()=>{
     const data=fixture()
     data.players=Array.from({length:15},(_,i)=>({id:`p${i}`,name:`Player ${i}`,isActive:true,createdAt:'',updatedAt:''}))
     data.attendance=data.players.map(p=>({sessionId:'one',playerId:p.id,roleAtSession:'REGULAR'}))
@@ -119,13 +120,25 @@ describe('event publications',()=>{
     data.backfills![0].teams[1].playerIds=data.players.slice(8).map(p=>p.id)
     const p=buildPresentation(data,season,options)
     for(const title of ['Besta pörunin','Versta pörunin','Oftast saman']){
-      const slides=p.slides.filter(s=>s.title.startsWith(title))
-      expect(slides).toHaveLength(1)
-      expect(slides[0].rows).toHaveLength(20)
-      expect(slides[0].columns).toContain('Leikir')
-      expect(slides[0].rows[0][slides[0].columns.indexOf('Leikir')]).toBe('—')
+      const slide=p.slides.find(s=>s.title===title)!
+      expect(slide.rows).toHaveLength(15)
+      expect(slide.columns).toContain('Leikir')
+      expect(slide.rows[0][slide.columns.indexOf('Leikir')]).toBe('11')
     }
     expect(p.slides.find(s=>s.title==='Besta mæting')?.rows).toHaveLength(15)
+  })
+  it('does not invent losses for aggregate three-team nights and hides incomplete pair games',()=>{
+    const data=fixture()
+    data.attendance.find(a=>a.playerId==='c')!.roleAtSession='REGULAR'
+    data.backfills![0].teams=[{code:'A',name:'A',color:'red',playerIds:['a','b']},{code:'B',name:'B',color:'blue',playerIds:['c']},{code:'C',name:'C',color:'green',playerIds:[]}]
+    data.backfills![0].rounds=[{roundNo:1,teamGoals:{A:4,B:2,C:3}}]
+    const p=buildPresentation(data,season,{...options,sections:['best','often','table']})
+    const pair=p.slides.find(s=>s.title==='Besta pörunin')!
+    expect(pair.columns).not.toContain('Leikir')
+    expect(p.slides.find(s=>s.title==='Oftast saman')?.columns).not.toContain('Leikir')
+    const table=p.slides.find(s=>s.title==='Staðan')!
+    expect(table.rows.find(r=>r[0]==='a')?.[table.columns.indexOf('Spilaðir leikir')]).toBe('≥ 4')
+    expect(table.notice).toContain('lágmark')
   })
   it('keeps tied choke groups but assigns each podium place to a single resolved player',()=>{
     const data=fixture()

@@ -4,14 +4,24 @@ export const deckArt = {
   hero: '/presentation-art/futsal-hero-v1.png',
   duo: '/presentation-art/futsal-duo-v1.png',
   choke: '/presentation-art/futsal-choke-v1.png',
+  champions: '/presentation-art/champions-v2.png',
+  bronze: '/presentation-art/bronze-v2.png',
+  silver: '/presentation-art/silver-v2.png',
+  sweepOne: '/presentation-art/sweep-one-v3.png',
+  sweepTwo: '/presentation-art/sweep-two-v3.png',
+  attendance: '/presentation-art/attendance-v3.png',
+  nix: '/presentation-art/nix-v3.png',
+  chokeNew: '/presentation-art/choke-v3.png',
 } as const
 export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 
 export function slideDesign(slide: Slide, index: number) {
   const title = slide.title
-  if (index === 0) return { layout: 'cover', art: deckArt.hero, caption: 'Lítill völlur. Stórar yfirlýsingar.' }
+  if (index === 0) return { layout: 'cover', art: deckArt.champions, caption: 'Lítill völlur. Stórar yfirlýsingar.' }
+  if (title.startsWith('Versta mæting')) return {layout:slide.layout??'ranking',art:deckArt.attendance,caption:'Saknað á vellinum. Fundið í tölfræðinni.'}
+  if (title.startsWith('Sópararnir')) return {layout:'ranking',art:title.includes('einn sópur')?deckArt.sweepOne:deckArt.sweepTwo,caption:'Öll sett unnin. Ekkert eftir á gólfinu.'}
   if (slide.layout) return {layout:slide.layout,art:'',caption:''}
-  if (slide.story) return { layout: 'story', art: slide.story.kind === 'podium' ? deckArt.hero : deckArt.choke, caption: slide.story.caption }
+  if (slide.story) return { layout: 'story', art: slide.story.kind === 'podium' ? (slide.story.rank === 3 ? deckArt.bronze : slide.story.rank === 2 ? deckArt.silver : deckArt.champions) : slide.story.kind === 'attendance' ? deckArt.champions : slide.story.kind === 'nix' ? deckArt.nix : deckArt.chokeNew, caption: slide.story.caption }
   if (/^\d+\. sæti/.test(title)) return { layout: 'podium', art: deckArt.hero, caption: 'Frægðin er tímabundin. Tölfræðin lifir.' }
   if (title.startsWith('Nokkrar staðreyndir')) return { layout: 'facts', art: '', caption: 'Við fórum yfir málið. Mjög vísindalega.' }
   if (/pörun|saman/i.test(title)) return { layout: 'ranking', art: deckArt.duo, caption: title.startsWith('Versta') ? 'Efnafræðin tók sér frí.' : title.startsWith('Aldrei') ? 'Óskrifaður kafli í boltasögunni.' : 'Sum sambönd verða til í íþróttahúsi.' }
@@ -30,7 +40,7 @@ export function renderSlide(slide: Slide, index: number, artOverride?: string): 
   if (design.layout === 'cover') content = `<div class="deck-cover-tag">KVÖLDIÐ ER UNGT.<br>GÖGNIN ERU KOMIN.</div><p class="deck-cover-date">${e(slide.note ?? '')}</p>`
   else if (slide.story) {
     const story = slide.story
-    const medal = story.kind === 'podium' ? (story.rank === 1 ? 'GULL' : story.rank === 2 ? 'SILFUR' : 'BRONS') : 'VAFASAMUR HEIÐUR'
+    const medal = story.kind === 'podium' ? (story.rank === 1 ? 'GULL' : story.rank === 2 ? 'SILFUR' : 'BRONS') : story.kind === 'attendance' ? 'MÆTING' : 'VAFASAMUR HEIÐUR'
     content = `<div class="deck-story-body"><span class="deck-story-label">${medal}</span>${story.phase === 'intro' ? '<div class="deck-mystery" aria-label="Nafnið kemur síðar">?</div><p class="deck-reveal-hint">Eitt skref í einu. Næsta glæra →</p>' : story.phase === 'score' ? `<div class="deck-story-score">${e(story.value ?? '')}</div><p class="deck-reveal-hint">Hver á þessa tölu? Næsta glæra →</p>` : `<div class="deck-story-names ${slide.rows.length>2?'deck-many-winners':''}">${slide.rows.map((r,i)=>`<h2 class="${i===slide.rows.length-1?'deck-new-name':''}">${e(r[0])}</h2>`).join('')}</div><div class="deck-story-result"><strong>${e(story.value ?? '')}</strong>${story.kind==='podium'?'<span>ABS · af öllum settum tímabilsins</span>':''}</div>${story.finale?`<div class="deck-finale-stamp">${story.kind==='podium'?'TAK FÖGNUM. ÞETTA ER TOPPURINN.':'ÞETTA VERÐUR SKRÁÐ Í SÖGUBÆKURNAR.'}</div>`:''}`}</div>`
   }
   else if (design.layout === 'facts') content = `<div class="deck-facts">${slide.rows.map(r => `<article><strong>${e(r[1] ?? '—')}</strong><span>${e(r[0])}</span></article>`).join('')}</div>`
@@ -46,9 +56,9 @@ export function renderSlide(slide: Slide, index: number, artOverride?: string): 
   }).join('')}</ol>${slide.rows.length ? '' : '<p class="deck-empty">Engin skráð niðurstaða í þessum flokki.</p>'}`
   else if (design.layout === 'discussion') content = `<ol class="deck-topics">${slide.rows.map(r => `<li>${e(r[0])}</li>`).join('')}</ol>`
   else if (design.layout === 'pair-list') content = `<ul class="deck-all-pairs">${slide.rows.map(row=>`<li>${e(row[0])}</li>`).join('')}</ul>`
-  else content = `<div class="deck-table"><table><thead><tr>${slide.columns.map(c => `<th>${e(c)}</th>`).join('')}</tr></thead><tbody>${slide.rows.map(row => `<tr>${row.map(c => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  else content = `<div class="deck-table"><table><thead><tr>${slide.columns.map(c => `<th>${e(c)}</th>`).join('')}</tr></thead><tbody>${slide.rows.map((row,i) => `<tr${slide.highlightRows?.includes(i)?' class="deck-highlight"':''}>${row.map(c => `<td>${e(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   const note = slide.note && design.layout !== 'cover' ? `<details class="deck-method"><summary>Um tölurnar</summary><p>${e(slide.note)}</p></details>` : ''
-  const storyClass = slide.story ? ` deck-story-${slide.story.phase} deck-story-${slide.story.kind}${slide.story.rank===1?' deck-story-gold':''}${slide.story.finale?' deck-is-finale':''}` : ''
+  const storyClass = slide.story ? ` deck-story-${slide.story.phase} deck-story-${slide.story.kind}${slide.story.rank?` deck-rank-${slide.story.rank}`:''}${slide.story.intensity?` deck-intensity-${slide.story.intensity}`:''}${slide.story.rank===1?' deck-story-gold':''}${slide.story.finale?' deck-is-finale':''}` : ''
   return `<div class="deck-scene deck-${design.layout}${storyClass}" style="--deck-row-count:${Math.max(1,slide.rows.length)}">${picture}<div class="deck-copy">${heading}${slide.notice?`<p class="deck-coverage">${e(slide.notice)}</p>`:''}${content}${note}</div></div>`
 }
 
@@ -82,5 +92,17 @@ export const deckStyles = `
 .event-presentation .deck-ranking .deck-details{color:#e8eee4;opacity:1}
 .event-presentation select,.event-presentation select option{color-scheme:dark;background:#101617!important;color:#ffffff!important}
 .deck-discussion-panel{position:fixed;z-index:10;right:0;top:0;bottom:0;width:min(560px,100%);box-sizing:border-box;overflow:auto;padding:24px;background:#101617;color:#fff;box-shadow:-20px 0 60px #000a}.deck-discussion-panel .discussion-notebook{margin:16px 0}.deck-discussion-panel .card{background:#1d2424;border:1px solid #ffffff30;padding:18px;margin:16px 0}.deck-discussion-panel input,.deck-discussion-panel textarea{background:#0d1112;color:#fff;border:1px solid #ffffff60;padding:12px;box-sizing:border-box;width:100%}.deck-discussion-panel label{display:block;margin:12px 0}.deck-discussion-panel .event-actions{display:flex;gap:10px;flex-wrap:wrap}
+/* The club crest uses pink, warm yellow and blue; keep figures legible in both themes. */
+.deck-scene{background:radial-gradient(ellipse at 10% 10%,#51323d 0,transparent 55%),#171319}
+.deck-kicker span,.deck-cover h1,.deck-facts article strong,.deck-story-score,.deck-story-result strong,.deck-counter{color:#f3a9b8!important}
+.deck-toolbar a:first-of-type{background:#f3a9b8;color:#24131c}.deck-progress,.deck-bar i{background:#f3a9b8}.deck-table th{border-color:#f3a9b8}.deck-topics li::marker,.deck-all-pairs li::before,.deck-mystery{color:#f3a9b8}.deck-fun-facts article{border-color:#f3a9b8}.deck-fun-facts article strong{color:#f3a9b8}.event-presentation .deck-ranking li:first-child{background:#54333f;border-color:#f3a9b8}
+.deck-facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.deck-facts article{min-height:100px;padding:18px;border-color:#f3a9b8}.deck-facts article strong{font-size:clamp(24px,3.5vw,52px)}
+.deck-table tr.deck-highlight{background:#f3a9b8!important}.event-presentation .deck-table tr.deck-highlight td{color:#23121a!important;font-weight:900}.deck-table tr.deck-highlight td:first-child:before{content:'★ ';color:#7c314b}
+.deck-story-names,.deck-many-winners{display:flex;flex-direction:column;gap:8px}.deck-many-winners h2{font-size:clamp(22px,2.5vw,40px)}
+.deck-intensity-1 .deck-art{opacity:.45}.deck-intensity-2 .deck-art{opacity:.7;filter:saturate(1.25)}.deck-intensity-3 .deck-art{opacity:1;filter:saturate(1.6) contrast(1.15);transform:scale(1.08)}
+.deck-compact-table .deck-art{opacity:.2}.deck-story-nix.deck-is-finale .deck-art,.deck-story-choke.deck-is-finale .deck-art{opacity:1;filter:saturate(1.6) contrast(1.15);transform:scale(1.08)}
+.deck-rank-3{background:radial-gradient(ellipse at 10% 20%,#603b2b,transparent 65%),#171319}.deck-rank-2{background:radial-gradient(ellipse at 10% 20%,#566170,transparent 65%),#171319}.deck-rank-1{background:radial-gradient(ellipse at 10% 20%,#78521c,transparent 65%),#171319}.deck-rank-3 .deck-story-label{color:#e1a17b}.deck-rank-2 .deck-story-label{color:#d7e4f2}.deck-rank-1 .deck-story-label{color:#ffe58c}
+.deck-fun-facts article h2,.deck-fun-facts article p{color:#fff!important}
+@media(max-width:800px){.deck-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.deck-facts article{min-height:80px}}
 @media print{.deck-toolbar,.deck-controls,.deck-method{display:none!important}.deck-scene{min-height:95vh;break-after:page;print-color-adjust:exact}.deck-copy{animation:none}.deck-page{display:block!important}}
 `

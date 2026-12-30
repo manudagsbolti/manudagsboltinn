@@ -165,7 +165,7 @@ export function LiveSessionScreen({ sessionId, onReshuffle, onFinish, onBack }: 
   }
   const previousSet = data.sets.at(-2)
   const undoAvailable = data.hasUndo
-  const begin = async () => { await unlockAudio().catch(() => undefined); await startGame(currentGame.id) }
+  const begin = async () => { void unlockAudio().catch(() => undefined); await startGame(currentGame.id) }
   if (session.status === 'completed') return <section className="screen page-screen"><h1>Kvöldinu er lokið</h1><button className="primary jumbo" onClick={onFinish}>Skoða samantekt</button></section>
 
   return <section className="live-screen">

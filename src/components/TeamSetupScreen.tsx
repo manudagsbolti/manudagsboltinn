@@ -2,7 +2,7 @@ import { DeleteNight } from './DeleteNight'
 import { chooseRegularCaptain } from '../domain/captains'
 import { CaptainBadge } from './CaptainBadge'
 import { NewSessionScreen } from './NewSessionScreen'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/localDb'
 import { createSet, type TeamDraft } from '../data/repository'
@@ -73,6 +73,9 @@ export function TeamSetupScreen({ sessionId, onReady, onCancel, recorder = false
   const [shuffling, setShuffling] = useState(false)
   const [seededCount, setSeededCount] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const savingRef = useRef(false)
 
   const players = useMemo(() => [...(data?.players ?? [])].sort((a,b)=>a.name.localeCompare(b.name,'is')), [data])
   useEffect(() => {
@@ -108,10 +111,20 @@ export function TeamSetupScreen({ sessionId, onReady, onCancel, recorder = false
   const balance = balanced ? assignmentBalance(assignments, teamCount, ratings) : 0
 
   const confirm = async () => {
-    if (!balanced) return
+    if (!balanced || savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
+    setError('')
     const drafts: TeamDraft[] = teams.map((team, index) => ({ ...team, captainPlayerId: captains[index], playerIds: players.filter(p => assignments[p.id] === index).map(p => p.id) }))
-    await createSet(sessionId, drafts, openingOrder.slice(0, teamCount))
-    onReady()
+    try {
+      await createSet(sessionId, drafts, openingOrder.slice(0, teamCount))
+      onReady()
+    } catch (cause) {
+      setError(`Ekki tókst að hefja settið. ${cause instanceof Error ? cause.message : 'Reyndu aftur.'}`)
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
   }
 
   if (!data) return <section className="screen loading-screen">Hleð hópnum…</section>
@@ -160,7 +173,8 @@ export function TeamSetupScreen({ sessionId, onReady, onCancel, recorder = false
         </div>
         {!balanced && <div className="warning-banner">Öll lið þurfa leikmenn og hver leikmaður þarf lið. Lið mega vera misstór.</div>}
         <div className="start-order card"><strong>Upphafsröð</strong><div>{openingOrder.slice(0, teamCount).map((group, position) => <label key={position}>{position === 2 ? 'Bíður' : `Byrjar inni · lið ${position + 1}`}<select value={group} onChange={event => changeOpeningOrder(position, Number(event.target.value))}>{teams.map((team, index) => <option key={index} value={index}>{team.name}</option>)}</select></label>)}</div></div>
-        <div className="sticky-action"><button className="primary jumbo" disabled={!balanced} onClick={() => void confirm()}>Byrja Sett {data.setNo} <span>→</span></button></div>
+        {error && <p className="warning-banner" role="alert">{error}</p>}
+        <div className="sticky-action"><button className="primary jumbo" disabled={!balanced || saving} onClick={() => void confirm()}>{saving ? 'Vista lið…' : <>Byrja Sett {data.setNo} <span>→</span></>}</button></div>
       </>}
     </>}
   </section>

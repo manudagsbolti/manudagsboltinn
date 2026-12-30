@@ -31,7 +31,7 @@ export function PresentationsScreen({initialSeasonId='' }:{initialSeasonId?:stri
   const [seasonId,setSeasonId]=useState(initialSeasonId),[kind,setKind]=useState<Presentation['kind']>('midterm')
   const [startDate,setStartDate]=useState('')
   const [eventDate,setEventDate]=useState(new Date().toISOString().slice(0,10)),[cutoff,setCutoff]=useState(new Date().toISOString().slice(0,10))
-  const [title,setTitle]=useState('Miðannamat'),[selected,setSelected]=useState<SectionKey[]>(sections.filter(([k])=>k!=='extra').map(([k])=>k))
+  const [title,setTitle]=useState('Miðannamat'),[selected,setSelected]=useState<SectionKey[]>(sections.filter(([k])=>k!=='extra'&&k!=='wild').map(([k])=>k))
   const [minimum,setMinimum]=useState(3),[discussion,setDiscussion]=useState('Mætingin\nFramhaldið')
   const [tieOrder,setTieOrder]=useState<Record<string,string[]>>({})
   const [preview,setPreview]=useState<Presentation|null>(null),[view,setView]=useState<Presentation|null>(null)
@@ -58,7 +58,7 @@ export function PresentationsScreen({initialSeasonId='' }:{initialSeasonId?:stri
       <p>Gögn á þessu tæki: {included.length} kláruð kvöld. Báðir dagar telja með. Ókláruð kvöld telja ekki. Samstilltu fyrst í <a href="#/cloud">Sync</a> til að sækja nýjustu samþykktu gögnin.</p>
       <details><summary>Kvöld sem telja í kynningunni</summary><ul>{included.map(s=><li key={s.id}>{s.playedOn}</li>)}</ul></details>
       <label>Lágmark sameiginlegra setta í bestu/verstu pörun<input type="number" min="1" step="1" value={minimum} onChange={e=>{setMinimum(Number(e.target.value));invalidate()}}/></label>
-      <p>Bestu/verstu pörun sýna 20 valkosti fyrir kosningu í salnum, eða alla ef færri ná lágmarkinu. Oftast saman er ein síða með 20 algengustu pörunum.</p>
+      <p>Bestu/verstu pörun sýna allt að 15 valkosti og tillögur að hápunktum. Oftast saman sýnir allt að 15 pör.</p>
       <fieldset><legend>Efni kynningar</legend>{sections.map(([key,label])=><label className="event-check" key={key}><input type="checkbox" checked={selected.includes(key)} onChange={e=>{setSelected(s=>e.target.checked?[...s,key]:s.filter(k=>k!==key));invalidate()}}/>{label}</label>)}</fieldset>
       <label>Pallborðsumræða — eitt atriði í línu<textarea value={discussion} onChange={e=>{setDiscussion(e.target.value);invalidate()}}/></label>
       <p>Röðun: ABS → mæting → stig úr smáleikjum. ABS = unnin sett / öll spiluð sett tímabilsins. Aðalkeppni telur aðeins framlag sem fastamaður; varamenn eru sér.</p>

@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-import { createElement, act } from 'react'
+import { createElement, act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { db } from '../db/localDb'
 import { addPlayer, createSession, createSet } from '../data/repository'
 import { DEFAULT_RULES } from '../domain/rules'
-import { playBuzzer } from '../lib/sound'
+import { playBuzzer, unlockAudio } from '../lib/sound'
 import { LiveSessionScreen } from './LiveSessionScreen'
 import { SessionSummaryScreen } from './SessionSummaryScreen'
 import { TeamSetupScreen } from './TeamSetupScreen'
 
-vi.mock('../lib/sound', () => ({ playBuzzer: vi.fn(async () => {}), unlockAudio: vi.fn(async () => {}) }))
+vi.mock('../lib/sound', () => ({ playBuzzer: vi.fn(async () => {}), playCountdownWhistle: vi.fn(async () => {}), unlockAudio: vi.fn(async () => {}) }))
 vi.mock('../lib/wakelock', () => ({ requestWakeLock: vi.fn(async () => {}), releaseWakeLock: vi.fn(async () => {}) }))
 let root: Root
 let host: HTMLDivElement
@@ -111,6 +111,34 @@ async function waitFor(check: () => void) {
     try { check(); return } catch (error) { if (attempt === 39) throw error }
   }
 }
+
+it.each([2, 3])('moves from the team draw to the first playable game offline with %i teams', async teamCount => {
+  const players = []
+  for (let i = 0; i < 15; i++) players.push(await addPlayer(`Leikmaður ${i + 1}`))
+  const session = await createSession({ playedOn: '2026-09-07', playerIds: players.map(p => p.id), ...DEFAULT_RULES })
+  await db.sessionPlayers.where('sessionId').equals(session.id).modify({ roleAtSession: 'REGULAR' })
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  function Flow() {
+    const [ready, setReady] = useState(false)
+    return ready
+      ? createElement(LiveSessionScreen, { sessionId: session.id, onFinish: vi.fn(), onBack: vi.fn(), onReshuffle: vi.fn() })
+      : createElement(TeamSetupScreen, { sessionId: session.id, recorder: true, onReady: () => setReady(true), onCancel: vi.fn() })
+  }
+  await act(async () => root.render(createElement(Flow)))
+  await waitFor(() => expect(button('SKIPTA Í LIÐ')).toBeDefined())
+  if (teamCount === 2) await click('2 lið')
+  await click('SKIPTA Í LIÐ')
+  await waitFor(() => expect(button('Byrja Sett')).toBeDefined())
+  await click('Byrja Sett')
+  await waitFor(() => expect(button('STARTA LEIK')).toBeDefined())
+  expect((await db.setTeams.toArray())).toHaveLength(teamCount)
+  expect((await db.setTeamMembers.toArray())).toHaveLength(15)
+  expect((await db.games.toArray())[0].status).toBe('ready')
+  await click('STARTA LEIK')
+  await waitFor(() => expect(button('PÁSA')).toBeDefined())
+  expect((await db.games.toArray())[0].status).toBe('live')
+})
+
 async function mount(teamCount = 2) {
   const names = ['Anna', 'Ari', 'Bára', 'Bjarni', 'Cecilia', 'Carl'].slice(0, teamCount*2)
   const players: Awaited<ReturnType<typeof addPlayer>>[] = []
@@ -131,6 +159,34 @@ async function mount(teamCount = 2) {
   }
   return {session,onFinish}
 }
+
+it('shows a setup save failure and allows the same teams to be retried', async () => {
+  const players = []
+  for (const name of ['Anna', 'Ari', 'Bára', 'Bjarni']) players.push(await addPlayer(name))
+  const session = await createSession({ playedOn: '2026-09-07', playerIds: players.map(p => p.id), ...DEFAULT_RULES })
+  const onReady = vi.fn()
+  await act(async () => root.render(createElement(TeamSetupScreen, { sessionId: session.id, onReady, onCancel: vi.fn() })))
+  await waitFor(() => expect(button('SKIPTA Í LIÐ')).toBeDefined())
+  await click('SKIPTA Í LIÐ')
+  await waitFor(() => expect(button('Byrja Sett')).toBeDefined())
+  const add = vi.spyOn(db.sets, 'add').mockRejectedValueOnce(new Error('Ekki tókst að vista'))
+  await click('Byrja Sett')
+  await waitFor(() => expect(host.querySelector('[role="alert"]')?.textContent).toContain('Ekki tókst að vista'))
+  expect(onReady).not.toHaveBeenCalled()
+  expect(await db.sets.count()).toBe(0)
+  add.mockRestore()
+  await click('Byrja Sett')
+  await waitFor(() => expect(onReady).toHaveBeenCalledOnce())
+  expect(await db.games.count()).toBe(1)
+})
+
+it('starts the clock even when the audio system never finishes unlocking', async () => {
+  await mount()
+  vi.mocked(unlockAudio).mockImplementationOnce(() => new Promise(() => {}))
+  await click('STARTA LEIK')
+  await waitFor(() => expect(button('PÁSA')).toBeDefined())
+  expect((await db.games.toArray())[0].status).toBe('live')
+})
 
 it('opens history in a pause and keeps the same two-team matchup after a result correction', async () => {
   const {session}=await mount()

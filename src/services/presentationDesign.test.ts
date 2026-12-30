@@ -17,9 +17,9 @@ it('gives award, pair and title slides distinct art and layouts while escaping p
 
 it('exports the same design with embedded art and links to the original app', () => {
   const p:Presentation = {id:'test',schemaVersion:1,title:'Miðannamat',kind:'midterm',seasonId:'s',eventDate:'2026-10-29',cutoff:'2026-10-28',publishedAt:'',slides:[{title:'Miðannamat',columns:[],rows:[]}]}
-  const html = standalonePresentationHtml(p,new Map([[deckArt.hero,'data:image/png;base64,AAAA']]),'https://example.com/')
+  const html = standalonePresentationHtml(p,new Map([[deckArt.champions,'data:image/png;base64,AAAA']]),'https://example.com/')
   expect(html).toContain('data:image/png;base64,AAAA')
-  expect(html).not.toContain(deckArt.hero)
+  expect(html).not.toContain(deckArt.champions)
   expect(html).toContain('href="https://example.com/#/home"')
   expect(html).toContain('href="https://example.com/#/stats"')
   expect(html).toContain('deck-cover')
@@ -35,4 +35,14 @@ it('keeps names out of suspense slides and makes the gold reveal a distinct fina
   expect(reveal).toContain('deck-story-gold')
   expect(reveal).toContain('Winner A')
   expect(reveal).toContain('Winner B')
+})
+
+it('uses distinct artwork for medals, sweep levels and the nix reveal',()=>{
+  const story = {kind:'podium' as const,phase:'reveal' as const,caption:''}
+  expect([3,2,1].map(rank=>slideDesign({title:`${rank}. sæti`,columns:[],rows:[],story:{...story,rank}},1).art)).toEqual([deckArt.bronze,deckArt.silver,deckArt.champions])
+  expect(slideDesign({title:'Sópararnir · einn sópur',columns:[],rows:[]},1).art).toBe(deckArt.sweepOne)
+  expect(slideDesign({title:'Sópararnir · tveir eða fleiri sópar',columns:[],rows:[]},1).art).toBe(deckArt.sweepTwo)
+  expect(slideDesign({title:'Nixarinn',columns:[],rows:[],story:{kind:'nix',phase:'reveal',caption:''}},1).art).toBe(deckArt.nix)
+  const highlighted=renderSlide({title:'Besta pörunin · hápunktur',layout:'compact-table',columns:['Par'],rows:[['A + B'],['C + D']],highlightRows:[1]},1)
+  expect(highlighted).toContain('<tr class="deck-highlight"><td>C + D</td></tr>')
 })

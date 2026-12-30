@@ -34,7 +34,7 @@ it('counts joint games including draws in pair slides and gives sweep winners a 
   const table=p.slides.find(s=>s.title==='Staðan')!
   const row=table.rows.find(r=>r[0]==='a')!
   expect(['Spilaðir leikir','Jafntefli','Unnir leikir'].map(c=>row[table.columns.indexOf(c)])).toEqual(['5','1','4'])
-  expect(p.slides.find(s=>s.title==='Sópararnir')?.rows).toEqual([['a','1','2026-09-07'],['b','1','2026-09-07']])
+  expect(p.slides.find(s=>s.title==='Sópararnir · einn sópur')?.rows).toEqual([['a','1','2026-09-07'],['b','1','2026-09-07']])
 })
 it('marks aggregate draws unknown and derives sweeps without inventing game counts',()=>{
   const data=fixture();data.sets=[];data.games=[];data.teams=[];data.memberships=[]
