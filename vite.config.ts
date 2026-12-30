@@ -25,7 +25,9 @@ export default defineConfig({
         // Keep presentation illustrations available offline, including v3 artwork.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico}']
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico}'],
+        // Keep older images on the server without preloading art no current slide uses.
+        globIgnores: ['presentation-art/attendance-v2.png','presentation-art/choke-v2.png','presentation-art/choke-v3.png','presentation-art/nix-v2.png','presentation-art/nix-v3.png','presentation-art/sweep-one-v2.png','presentation-art/sweep-two-v2.png']
       }
     })
   ]

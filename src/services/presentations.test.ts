@@ -36,7 +36,8 @@ describe('event publications',()=>{
     expect(p.slides.find(s=>s.title==='Staðan')?.rows.map(r=>r[0])).toEqual(['c','b','a'])
     expect(p.slides.filter(s=>s.story?.kind==='podium').map(s=>s.rows[0][0])).toEqual(['a','b','c'])
     expect(p.slides.find(s=>s.title==='Versta mæting')?.rows.map(r=>r[0])).toEqual(['a'])
-    expect(p.slides.find(s=>s.title==='Besta mæting')?.rows).toHaveLength(3)
+    expect(p.slides.find(s=>s.title==='Besta mæting')).toBeUndefined()
+    expect(p.slides.filter(s=>s.story?.kind==='attendance').flatMap(s=>s.rows)).toHaveLength(3)
   })
   it('shows the same nonzero nix total in analytics, standings and award reveals',()=>{
     const data=fixture()
@@ -125,7 +126,7 @@ describe('event publications',()=>{
       expect(slide.columns).toContain('Leikir')
       expect(slide.rows[0][slide.columns.indexOf('Leikir')]).toBe('11')
     }
-    expect(p.slides.find(s=>s.title==='Besta mæting')?.rows).toHaveLength(15)
+    expect(p.slides.find(s=>s.story?.kind==='attendance')?.rows).toHaveLength(15)
   })
   it('does not invent losses for aggregate three-team nights and hides incomplete pair games',()=>{
     const data=fixture()
@@ -137,8 +138,23 @@ describe('event publications',()=>{
     expect(pair.columns).not.toContain('Leikir')
     expect(p.slides.find(s=>s.title==='Oftast saman')?.columns).not.toContain('Leikir')
     const table=p.slides.find(s=>s.title==='Staðan')!
-    expect(table.rows.find(r=>r[0]==='a')?.[table.columns.indexOf('Spilaðir leikir')]).toBe('≥ 4')
+    expect(table.rows.find(r=>r[0]==='a')?.[table.columns.indexOf('Spilaðir leikir')]).toBe('4')
     expect(table.notice).toContain('lágmark')
+  })
+  it('splits substitute statistics into readable pages without losing players or columns',()=>{
+    const data=fixture()
+    for(let i=0;i<8;i++) {
+      const id=`sub${i}`
+      data.players.push({id,name:`Varamaður ${i}`,isActive:true,createdAt:'',updatedAt:''})
+      data.attendance.push({sessionId:'one',playerId:id,roleAtSession:'SUBSTITUTE'})
+      data.backfills![0].teams[1].playerIds.push(id)
+    }
+    const slides=buildPresentation(data,season,{...options,sections:['subs']}).slides.filter(s=>s.title.startsWith('Varamenn'))
+    expect(slides).toHaveLength(4)
+    expect(slides.every(s=>s.rows.length<=6&&s.columns.length<=7)).toBe(true)
+    expect(slides.slice(0,2).flatMap(s=>s.rows).map(r=>r[0])).toHaveLength(9)
+    expect(slides.slice(2).flatMap(s=>s.rows).map(r=>r[0])).toHaveLength(9)
+    expect(new Set(slides.flatMap(s=>s.columns))).toEqual(new Set(['Leikmaður','Sett','ABS','ADJ','Mörk','Spilaðir leikir','Jafntefli','Unnir leikir','Kvöld með leikjagögnum','Choke','Nix','Mæting']))
   })
   it('keeps tied choke groups but assigns each podium place to a single resolved player',()=>{
     const data=fixture()

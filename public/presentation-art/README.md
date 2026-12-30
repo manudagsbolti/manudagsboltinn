@@ -1,5 +1,23 @@
 # Slideshow artwork v1
 
+## Slideshow artwork v4
+
+Built-in image generation, with `media/boltinn.jpg` as visual reference. Each prompt began: “Wide landscape 16:9 editorial cartoon for an amateur futsal awards slideshow. Use the attached team photo as inspiration for the adult players' features and mixed shirts, but no posed group photo. Dynamic affectionate absurdist sports comedy, pink, charcoal, warm gold and blue, open dark space on the left, action on right, no labels, no writing, no logos, no watermarks.” The scene-specific prompts were:
+
+- `choke-stage-1-v4.png`: The bald bearded player in dark green jersey stands at a penalty kick, beginning to feel the pressure: sweat beads, nervous smile, oversized ticking clock looming, football on the spot. Mild tension, clear face. Only one or two characters.
+- `choke-stage-2-v4.png`: The bald bearded player in dark green jersey wilts from football pressure, exhausted and dishevelled, bent under enormous floating penalty footballs like an unbearable weight, sweat pouring, legs wobbling; no injuries or blood. Absurd comedic gym. Only one or two characters.
+- `choke-stage-3-v4.png`: The bald bearded player in dark green jersey is completely overwhelmed under football pressure, slumped and comically flattened under a gigantic football and colossal stopwatch, dishevelled, exhausted, socks askew, sweat raining, shattered confidence, no injuries or blood, slapstick! Only one or two characters.
+- `nix-stage-1-v4.png`: A single adult footballer resembling a man in the reference photo stands looking worried as two large comical pink zero-shaped foam rings bounce around his feet in a gym; a few deflated footballs. Emphasize exactly TWO zeros; no other people.
+- `nix-stage-2-v4.png`: A single adult footballer resembling a man in the reference photo struggling in a gym while about SIX giant pink zero-shaped foam rings rain down around him, increased funny chaos and a few deflated footballs. No other people.
+- `nix-stage-3-v4.png`: A single adult footballer resembling a man in the reference photo completely swamped by a massive avalanche of MANY giant pink zero-shaped foam rings and deflated footballs, chaotic absurd slapstick; no injuries. No other people.
+- `attendance-stage-1-v4.png`: A single amateur footballer resembling the reference photo jogs eagerly toward the gym carrying a gigantic old-fashioned alarm clock, with a heroic comic glow; no other people.
+- `attendance-stage-2-v4.png`: A single amateur footballer resembling the reference photo rides a comically absurd rocket-powered alarm clock across an indoor football court, streams and footballs flying, triumphant eager attendance; no other people.
+- `attendance-stage-3-v4.png`: One gloriously committed amateur footballer resembling the reference photo arrives at the gym riding a bright golden flying alarm clock as the undisputed attendance king, confetti and an oversized golden calendar, ridiculous grand finale; no other people.
+- `scorer-v4.png`: One absurdly triumphant amateur footballer resembling a player in the reference photo blasts a football so hard it creates a swirling comic comet trail of footballs spiraling into the indoor goal, with a tiny befuddled goalkeeper in the net; dynamic slapstick, no group.
+- `substitutes-v4.png`: A comical anonymous faceless substitute footballer with absolutely gigantic oversized pink lips, holding a football and sitting expectantly on the bench inside the gym. No facial identity, no other people, playful visual pun, no words.
+- `king-v4.png`: One adult amateur footballer resembling a player in the reference photo, alone as undisputed league champion, sits proudly on a ludicrously magnificent golden football throne wearing a huge crown and holding a cup, at center-right in the gym. An exuberant solo victory, nobody else present.
+- `panel-v4.png`: An amateur footballer resembling one person in the reference photo gives a ridiculous impassioned speech at a podium in the gym. A few amused silhouettes in the distant audience comically throw flying shoes, soft footballs and crumpled paper past him; harmless slapstick, no injuries or blood, no posed group.
+
 ## Slideshow artwork v3
 
 Generated with the built-in image generation tool, using `media/boltinn.jpg` as a reference for individual adult players rather than recreating the group photo. Final prompts:

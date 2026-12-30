@@ -39,10 +39,14 @@ it('keeps names out of suspense slides and makes the gold reveal a distinct fina
 
 it('uses distinct artwork for medals, sweep levels and the nix reveal',()=>{
   const story = {kind:'podium' as const,phase:'reveal' as const,caption:''}
-  expect([3,2,1].map(rank=>slideDesign({title:`${rank}. sæti`,columns:[],rows:[],story:{...story,rank}},1).art)).toEqual([deckArt.bronze,deckArt.silver,deckArt.champions])
+  expect([3,2,1].map(rank=>slideDesign({title:`${rank}. sæti`,columns:[],rows:[],story:{...story,rank}},1).art)).toEqual([deckArt.bronze,deckArt.silver,deckArt.king])
   expect(slideDesign({title:'Sópararnir · einn sópur',columns:[],rows:[]},1).art).toBe(deckArt.sweepOne)
   expect(slideDesign({title:'Sópararnir · tveir eða fleiri sópar',columns:[],rows:[]},1).art).toBe(deckArt.sweepTwo)
-  expect(slideDesign({title:'Nixarinn',columns:[],rows:[],story:{kind:'nix',phase:'reveal',caption:''}},1).art).toBe(deckArt.nix)
+  expect(slideDesign({title:'Nixarinn',columns:[],rows:[],story:{kind:'nix',phase:'reveal',caption:''}},1).art).toBe(deckArt.nixStages[0])
+  for(const kind of ['nix','choke','attendance'] as const) {
+    const paths=[1,2,3].map(intensity=>slideDesign({title:kind,columns:[],rows:[],story:{kind,phase:'reveal',intensity,caption:''}},1).art)
+    expect(new Set(paths).size).toBe(3)
+  }
   const highlighted=renderSlide({title:'Besta pörunin · hápunktur',layout:'compact-table',columns:['Par'],rows:[['A + B'],['C + D']],highlightRows:[1]},1)
   expect(highlighted).toContain('<tr class="deck-highlight"><td>C + D</td></tr>')
 })

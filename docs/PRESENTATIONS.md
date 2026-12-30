@@ -2,9 +2,13 @@
 
 Sami hluti appsins heldur utan um bæði miðannamöt og lokahóf. Stjórnandi velur önn, viðburðardag, lokadag gagna og efni. Samstilla fyrst til að hafa nýjustu samþykktu gögnin. Forskoðun les samræmt local gagnasafn og aðeins kláruð kvöld til og með lokadegi. Hún breytist ekki meðan hún er skoðuð.
 
+## Uppfærsla á framsetningu
+
+Besta mæting birtist aðeins sem stigvaxandi uppgjör, með nýrri mynd við hvert þrep. Choke og nix nota mismunandi myndir eftir alvarleika. Staðan sýnir skráðan fjölda leikja án tákns í reitnum; upplýsingatexti útskýrir að handskráður fjöldi getur verið lágmark þegar mótherja eða jafntefli vantar. Varamenn eru sýndir í tveimur skýrum töflum, hámark sex leikmenn á síðu, og allir dálkar haldast aðgengilegir án hliðarskrolls.
+
 ## Uppfærsla fyrir lokahóf 2026
 
-Nýjar kynningar sýna 15 bestu/verstu pör og aðra glæru með tillögum merktum í sama lista. Tillögur vega fjölda og hlutfall saman: sigrar × sigurhlutfall eða tapsett × taphlutfall; salurinn ákveður niðurstöðuna. Oftast saman sýnir 15 pör. Ef leikjafjöldi er ekki þekktur hjá öllum pörum á listanum er dálkurinn falinn. Í handskráðum tveggja liða settum er fjöldi skráðra leikja samanlagðir sigrar liðanna; óskráð jafntefli vantar. Í þriggja liða samantekt eru mótherjar óþekktir og ekki hægt að vita töp hvers liðs. Staðan sýnir þar lágmark (≥) með skráðum sigrum og öðrum þekktum leikjum.
+Nýjar kynningar sýna 15 bestu/verstu pör og aðra glæru með tillögum merktum í sama lista. Tillögur vega fjölda og hlutfall saman: sigrar × sigurhlutfall eða tapsett × taphlutfall; salurinn ákveður niðurstöðuna. Oftast saman sýnir 15 pör. Ef leikjafjöldi er ekki þekktur hjá öllum pörum á listanum er dálkurinn falinn. Í handskráðum tveggja liða settum er fjöldi skráðra leikja samanlagðir sigrar liðanna; óskráð jafntefli vantar. Í þriggja liða samantekt eru mótherjar óþekktir og ekki hægt að vita töp hvers liðs. Staðan sýnir þar lágmark með skráðum sigrum og öðrum þekktum leikjum.
 
 Besta mæting fær stigvaxandi uppgjör með jöfnum saman; sóparar með eina og fleiri sópanir fá aðskildar glærur. Kafnarar og nixarar fá sér línu fyrir hvert nafn. Stoðsendingaglæran sýnir stoðsendingar og G+A; stig á kvöldi eru liðsstig og geta verið þau sömu hjá liðsfélögum. Sturlaðar staðreyndir eru valfrjálsar og ekki sjálfgefnar. Eldri birtar kynningar haldast óbreyttar.
 

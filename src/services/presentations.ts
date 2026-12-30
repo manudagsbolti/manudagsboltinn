@@ -102,7 +102,8 @@ export function buildPresentation(data: AnalyticsData, season: Season, options: 
     levels.forEach((value, levelIndex) => {
       const members = regular.players.filter(p=>p[metric]===value).sort((a,b)=>name(a.playerId).localeCompare(name(b.playerId),'is'))
       const highest = levelIndex === levels.length - 1
-      slides.push({ title, columns: ['Leikmaður',unit], rows: members.map(p=>[name(p.playerId),String(value)]), note, story: { kind: key, phase: 'reveal', intensity: levelIndex+1, value: `${value} ${unit}`, caption: highest ? (members.length>1?'Þeir deila þessum vafasama heiðri.':'Hér er meistarinn í þessum flokki!') : (levelIndex===0?'Þetta leit svo vel út…':'En það er hægt að gera enn verr…'), finale: highest } })
+      const intensity=levels.length===1?(key==='nix'?1:3):1+Math.round(2*levelIndex/(levels.length-1))
+      slides.push({ title, columns: ['Leikmaður',unit], rows: members.map(p=>[name(p.playerId),String(value)]), note, story: { kind: key, phase: 'reveal', intensity, value: `${value} ${unit}`, caption: highest ? (members.length>1?'Þeir deila þessum vafasama heiðri.':'Hér er meistarinn í þessum flokki!') : (levelIndex===0?'Þetta leit svo vel út…':'En það er hægt að gera enn verr…'), finale: highest } })
     })
   }
   add('facts','Nokkrar staðreyndir',['Staðreynd','Fjöldi'],[['Kvöld',String(sessions.length)],['Spiluð sett',String(totalSets)],['Skráð mörk',String(all.totals.goals)],['Leikmenn',String(all.players.length)],['Varamenn',String(subs.players.length)],['Mæting fastamanna',pct(regular.players.reduce((n,p)=>n+p.sessions,0),regular.players.length*sessions.length)]],'Mæting miðar við fastamenn með skráða mætingu á tímabilinu × öll kvöld. Mörk telja skráð einstaklingsmörk og sjálfsmörk; eldri liðsmörk geta haft aðra þekju.')
@@ -132,11 +133,10 @@ export function buildPresentation(data: AnalyticsData, season: Season, options: 
   const showOftenGames=often.every(p=>p.games!==null)
   add('often','Oftast saman',showOftenGames?pairColumns:pairColumns.filter(c=>c!=='Leikir'),pairRows(often).map(row=>showOftenGames?row:row.filter((_,i)=>i!==5)),`${common} Allt að 15 pör, raðað eftir sameiginlegum settum. ${showOftenGames?'':'Leikjafjöldi falinn þar sem eldri gögn vantar mótherja og jafntefli.'}`)
   const playerRows=(metric:'sessions'|'chokes'|'goals'|'nixDays',ascending=false)=>[...regular.players].sort((a,b)=>(ascending?1:-1)*(a[metric]-b[metric])).map(p=>[name(p.playerId),String(p[metric]),...(metric==='sessions'?[pct(p.sessions,sessions.length)]:[])])
-  const attendanceRows=playerRows('sessions'),attendanceThreshold=Number(attendanceRows[Math.min(4,attendanceRows.length-1)]?.[1]??0)
-  add('attendance','Besta mæting',['Leikmaður','Kvöld','Mæting'],attendanceRows.filter(r=>Number(r[1])>=attendanceThreshold),`${common} Fimm bestu með öllum jöfnum; allir sem mættu alltaf koma fram. Mæting / öll kláruð kvöld; aðeins kvöld sem fastamaður telja í teljara.`)
+  const attendanceRows=playerRows('sessions')
   if(options.sections.includes('attendance')) {
     const levels=[...new Set(attendanceRows.map(r=>Number(r[1])))].slice(0,3).reverse()
-    levels.forEach((value,index)=>slides.push({title:'Besta mæting · uppgjör',columns:['Leikmaður','Kvöld','Mæting'],rows:attendanceRows.filter(r=>Number(r[1])===value),story:{kind:'attendance',phase:'reveal',value:`${value} kvöld`,caption:index===levels.length-1?'Hér eru mætingarmeistararnir!':'Hverjir mættu enn oftar?',finale:index===levels.length-1}}))
+    levels.forEach((value,index)=>slides.push({title:'Besta mæting · uppgjör',columns:['Leikmaður','Kvöld','Mæting'],rows:attendanceRows.filter(r=>Number(r[1])===value),note:`${common} Mæting / öll kláruð kvöld; aðeins kvöld sem fastamaður telja.`,story:{kind:'attendance',phase:'reveal',intensity:levels.length===1?3:1+Math.round(2*index/(levels.length-1)),value:`${value} kvöld`,caption:index===levels.length-1?'Hér eru mætingarmeistararnir!':'Hverjir mættu enn oftar?',finale:index===levels.length-1}}))
   }
   const sweepRows=regular.players.filter(p=>p.sweeps>0).sort((a,b)=>b.sweeps-a.sweeps).map(p=>[name(p.playerId),String(p.sweeps),sessions.filter(s=>buildSeasonAnalytics({...source,sessions:[s]},season).players.find(r=>r.playerId===p.playerId)?.sweeps).map(s=>s.playedOn).join(', ')])
   if(options.sections.includes('sweeps')) for(const [title,rows] of [['Sópararnir · einn sópur',sweepRows.filter(r=>Number(r[1])===1)],['Sópararnir · tveir eða fleiri sópar',sweepRows.filter(r=>Number(r[1])>=2)]] as const) if(rows.length) slides.push({title,columns:['Leikmaður','Sópanir','Kvöld'],rows,note:`${common} Sópun: vinnur öll spiluð sett kvöldsins.`})
@@ -161,12 +161,19 @@ export function buildPresentation(data: AnalyticsData, season: Season, options: 
     const aggregateNights=source.backfills.filter(b=>b.teams.some(t=>t.playerIds.includes(p.playerId))&&attendance.some(a=>a.sessionId===b.sessionId&&a.playerId===p.playerId&&(players===standings?a.roleAtSession==='REGULAR':a.roleAtSession==='SUBSTITUTE')))
     const known=aggregateNights.filter(b=>b.teams.length===2).reduce((sum,b)=>sum+b.rounds.reduce((n,r)=>n+b.teams.reduce((m,t)=>m+(r.teamGoals[t.code]??0),0),0),0)
     const unknown=aggregateNights.some(b=>b.teams.length!==2)
-    const played=aggregateNights.length?`${unknown?'≥ ':''}${p.miniGames+known+(unknown?aggregateNights.filter(b=>b.teams.length!==2).reduce((sum,b)=>sum+b.rounds.reduce((n,r)=>n+(r.teamGoals[b.teams.find(t=>t.playerIds.includes(p.playerId))!.code]??0),0),0):0)}`:record.played
+    const played=aggregateNights.length?String(p.miniGames+known+(unknown?aggregateNights.filter(b=>b.teams.length!==2).reduce((sum,b)=>sum+b.rounds.reduce((n,r)=>n+(r.teamGoals[b.teams.find(t=>t.playerIds.includes(p.playerId))!.code]??0),0),0):0)):record.played
     return [name(p.playerId),String(p.setWins),pct(p.setWins,totalSets),pct(p.setWins,p.setsPlayed),String(p.goals),...(includeAssists?[String(p.assists),String(p.contributions)]:[]),played,record.draws,record.wins,record.coverage,String(p.chokes),String(p.nixDays),pct(p.sessions,sessions.length)]
   })
   const columns=['Leikmaður','Sett','ABS','ADJ','Mörk','Spilaðir leikir','Jafntefli','Unnir leikir','Kvöld með leikjagögnum','Choke','Nix','Mæting']
-  const rankingNote=`${periodNote} Aðeins framlag sem fastamaður. Röðun: ABS → mæting → stig úr smáleikjum. ABS = unnin sett / ${totalSets} sett tímabilsins. ADJ = unnin sett / spiluð sett viðkomandi. Í handskráðum tveggja liða kvöldum telja skráðir sigrar beggja liða sem leikir; óskráð jafntefli vantar. Í þriggja liða kvöldum er mótherji ekki skráður: ≥ sýnir lágmark sem inniheldur skráða sigra en ekki óþekkt töp eða jafntefli. Dálkurinn Kvöld með leikjagögnum telur nákvæmlega skráð kvöld.`
-  add('subs','Varamenn',columns,tableRows([...subs.players].sort((a,b)=>b.setWins-a.setWins)),'Aðeins framlag á kvöldum sem varamaður. ABS og mæting nota öll kvöld/sett tímabilsins.')
+  const rankingNote=`${periodNote} Aðeins framlag sem fastamaður. Röðun: ABS → mæting → stig úr smáleikjum. ABS = unnin sett / ${totalSets} sett tímabilsins. ADJ = unnin sett / spiluð sett viðkomandi. Í handskráðum tveggja liða kvöldum telja skráðir sigrar beggja liða sem leikir; óskráð jafntefli vantar. Í þriggja liða kvöldum er mótherji ekki skráður: tölur sýna lágmark sem inniheldur skráða sigra en ekki óþekkt töp eða jafntefli. Dálkurinn Kvöld með leikjagögnum telur nákvæmlega skráð kvöld.`
+  if(options.sections.includes('subs')) {
+    const rows=tableRows([...subs.players].sort((a,b)=>b.setWins-a.setWins))
+    const groups=[[0,1,2,3,4,5,7],[0,6,8,9,10,11]]
+    for(const [groupIndex,indices] of groups.entries()) {
+      const pages=Math.max(1,Math.ceil(rows.length/6))
+      for(let page=0;page<pages;page++) slides.push({title:`${groupIndex===0?'Varamenn':'Varamenn · leikir og mæting'}${pages>1?` · ${page+1}/${pages}`:''}`,layout:'compact-table',columns:indices.map(i=>columns[i]),rows:rows.slice(page*6,page*6+6).map(row=>indices.map(i=>row[i])),note:'Aðeins framlag á kvöldum sem varamaður. Handskráðir leikir geta verið lágmark ef mótherja eða jafntefli vantar.'})
+    }
+  }
   if(options.sections.includes('podium'))for(const rank of [3,2,1]){
     const winners=standings[rank-1]?[standings[rank-1]]:[]
     if(!winners.length)continue
@@ -174,7 +181,7 @@ export function buildPresentation(data: AnalyticsData, season: Season, options: 
     const title=`${rank}. sæti`, score=pct(winners[0].setWins,totalSets)
     slides.push({title,columns:['Leikmaður','ABS','Unnin sett'],rows:winners.map(p=>[name(p.playerId),pct(p.setWins,totalSets),String(p.setWins)]),note:rankingNote,story:{kind:'podium',phase:'reveal',rank,value:score,caption:rank===1?'Toppurinn er þinn. Njóttu augnabliksins.':'Stígðu fram. Þetta er þitt augnablik.',finale:rank===1}})
   }
-  add('table','Staðan',[...columns.slice(0,5),'Assist','G+A',...columns.slice(5)],tableRows(standings,true),rankingNote,[regular.assistsIncomplete?'Stoðsendingar vantar í hluta gagnanna.': '',source.backfills.length?'Handskráð kvöld: óskráð jafntefli vantar; ≥ merkir lágmark þegar mótherji er óþekktur.':''].filter(Boolean).join(' ')||undefined)
+  add('table','Staðan',[...columns.slice(0,5),'Assist','G+A',...columns.slice(5)],tableRows(standings,true),rankingNote,[regular.assistsIncomplete?'Stoðsendingar vantar í hluta gagnanna.': '',source.backfills.length?'Handskráð kvöld: tölur um spilaða leiki geta verið lágmark þegar mótherja eða jafntefli vantar.':''].filter(Boolean).join(' ')||undefined)
   add('extra','Stoðsendingar',['Leikmaður','Stoðs.','G+A'],[...regular.players].sort((a,b)=>b.assists-a.assists).map(p=>[name(p.playerId),String(p.assists),String(p.contributions)]),regular.assistsIncomplete?'Stoðsendingar vantar í hluta gagnanna. G+A sýnir aðeins skráð framlag.':common,regular.assistsIncomplete?'Eldri kvöld hafa ekki fulla stoðsendingaskráningu.':undefined)
   add('discussion','Pallborðsumræða',['Umræðuefni'],options.discussion.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>[s]))
   if(options.sections.includes('wild')) {
